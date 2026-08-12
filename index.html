@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pesan Untukmu</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body{
+    height:100%;
+    overflow:hidden;
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    background:#0e1a30;
+  }
+
+  /* ---------- SCREEN WRAPPER ---------- */
+  .screen{
+    position:relative;
+    width:100%;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    transition:opacity .8s ease;
+  }
+
+  /* ---------- FLOATING CIRCLES BG ---------- */
+  .bg-circles{
+    position:absolute;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+  }
+  .bg-circles span{
+    position:absolute;
+    border:2px solid rgba(255,255,255,0.12);
+    border-radius:50%;
+    animation:float 6s ease-in-out infinite;
+  }
+  @keyframes float{
+    0%,100%{ transform:translateY(0px); }
+    50%{ transform:translateY(-18px); }
+  }
+
+  /* ---------- ENVELOPE SCREEN ---------- */
+  #envelopeScreen{
+    background:radial-gradient(circle at 50% 20%, #16264a, #0a1428 80%);
+  }
+
+  .envelope-wrap{
+    position:relative;
+    z-index:2;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:22px;
+  }
+
+  .envelope{
+    position:relative;
+    width:220px;
+    height:150px;
+    cursor:pointer;
+  }
+  .env-body{
+    position:absolute;
+    inset:0;
+    background:linear-gradient(160deg,#ffb6c9,#ff8fa8);
+    border-radius:10px;
+    box-shadow:0 12px 24px rgba(0,0,0,0.35);
+  }
+  .env-flap{
+    position:absolute;
+    top:0; left:0; right:0;
+    height:0;
+    border-left:110px solid transparent;
+    border-right:110px solid transparent;
+    border-top:90px solid #ff9fb5;
+    transform-origin:top;
+    transition:transform .6s ease;
+    z-index:3;
+  }
+  .env-triangle-left{
+    position:absolute;
+    left:0; bottom:0;
+    width:0; height:0;
+    border-left:110px solid transparent;
+    border-bottom:80px solid #ff7a9c;
+  }
+  .env-triangle-right{
+    position:absolute;
+    right:0; bottom:0;
+    width:0; height:0;
+    border-right:110px solid transparent;
+    border-bottom:80px solid #ff7a9c;
+  }
+
+  .envelope.open .env-flap{
+    transform:rotateX(180deg);
+  }
+
+  .letter-card{
+    position:absolute;
+    left:50%;
+    bottom:20px;
+    transform:translate(-50%, 0) scale(0.9);
+    width:170px;
+    min-height:80px;
+    background:#fff6f8;
+    border-radius:6px;
+    padding:14px 12px;
+    box-shadow:0 8px 18px rgba(0,0,0,0.3);
+    font-weight:600;
+    color:#c2436b;
+    font-size:15px;
+    text-align:center;
+    opacity:0;
+    z-index:1;
+    transition:transform .7s ease, opacity .5s ease, top .9s ease;
+  }
+  .envelope.open .letter-card{
+    opacity:1;
+    z-index:5;
+    transform:translate(-50%,-160px) scale(1) rotate(-2deg);
+  }
+
+  .open-btn{
+    z-index:2;
+    background:linear-gradient(135deg,#ff9fc1,#ff6fa5);
+    border:none;
+    color:#fff;
+    font-size:16px;
+    font-weight:700;
+    padding:12px 30px;
+    border-radius:30px;
+    cursor:pointer;
+    box-shadow:0 6px 16px rgba(255,105,150,0.45);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    transition:transform .2s ease, opacity .4s ease;
+  }
+  .open-btn:active{ transform:scale(0.95); }
+  .open-btn.hide{ opacity:0; pointer-events:none; }
+
+  /* floating hearts */
+  .heart{
+    position:absolute;
+    bottom:40%;
+    font-size:22px;
+    opacity:0;
+    animation:rise 1.6s ease-out forwards;
+    z-index:4;
+    pointer-events:none;
+  }
+  @keyframes rise{
+    0%{ opacity:0; transform:translateY(0) scale(0.6); }
+    15%{ opacity:1; }
+    100%{ opacity:0; transform:translateY(-220px) scale(1.1); }
+  }
+
+  /* ---------- CHAT SCREEN ---------- */
+  #chatScreen{
+    display:none;
+    background:linear-gradient(180deg,#1b2b4a 0%, #101a30 55%, #0a1120 100%);
+    justify-content:flex-start;
+    padding-top:60px;
+  }
+  #chatScreen.show{ display:flex; }
+
+  .tree-silhouette{
+    position:absolute;
+    bottom:0; right:0;
+    width:140px;
+    height:220px;
+    background:radial-gradient(circle at 70% 20%, #08101f 0 30px, transparent 31px),
+               #08101f;
+    clip-path:polygon(60% 0%, 75% 15%, 65% 20%, 85% 35%, 70% 40%, 95% 55%, 75% 60%, 100% 100%, 30% 100%, 40% 55%, 20% 45%, 45% 35%, 25% 25%, 50% 15%);
+    opacity:0.9;
+    z-index:0;
+  }
+
+  .avatar-bot{
+    position:relative;
+    width:110px;
+    height:110px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:2;
+    margin-bottom:-2px;
+  }
+  .avatar-ring{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f5f5f5, #d8d8d8);
+    box-shadow:0 0 0 3px rgba(255,255,255,0.15);
+  }
+  .avatar-svg{
+    position:relative;
+    width:84px;
+    height:84px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:52px;
+    line-height:1;
+    transform-origin:50% 92%;
+  }
+
+  /* goyang kanan-kiri saat sedang "berbicara" / teks muncul */
+  .avatar-bot.typing .avatar-svg{
+    animation: sway 0.55s ease-in-out infinite;
+  }
+  @keyframes sway{
+    0%{ transform: rotate(-14deg); }
+    50%{ transform: rotate(14deg); }
+    100%{ transform: rotate(-14deg); }
+  }
+  /* idle: goyang halus pelan-pelan waktu diam */
+  .avatar-svg{
+    animation: idleSway 3.2s ease-in-out infinite;
+  }
+  @keyframes idleSway{
+    0%,100%{ transform: rotate(-3deg); }
+    50%{ transform: rotate(3deg); }
+  }
+
+  .bubble-box{
+    z-index:2;
+    width:88%;
+    max-width:340px;
+    max-height:60vh;
+    overflow-y:auto;
+    background:rgba(15,22,40,0.85);
+    border:2px solid rgba(255,255,255,0.85);
+    border-radius:22px;
+    padding:20px 18px;
+    color:#f2f2f2;
+    font-size:15.5px;
+    line-height:1.6;
+    white-space:pre-wrap;
+    scrollbar-width:none;
+  }
+  .bubble-box::-webkit-scrollbar{ display:none; }
+
+  .cursor{
+    display:inline-block;
+    width:2px;
+    background:#f2f2f2;
+    margin-left:2px;
+    animation:blink 0.8s step-start infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+</style>
+</head>
+<body>
+
+<!-- ============ SCREEN 1: ENVELOPE ============ -->
+<div class="screen" id="envelopeScreen">
+  <div class="bg-circles">
+    <span style="width:60px;height:60px;top:15%;left:10%;"></span>
+    <span style="width:40px;height:40px;top:8%;left:70%;animation-delay:1s;"></span>
+    <span style="width:90px;height:90px;top:55%;left:15%;animation-delay:2s;"></span>
+    <span style="width:50px;height:50px;top:70%;left:75%;animation-delay:1.5s;"></span>
+    <span style="width:30px;height:30px;top:35%;left:85%;animation-delay:0.5s;"></span>
+  </div>
+
+  <div class="envelope-wrap">
+    <div class="envelope" id="envelope">
+      <div class="env-triangle-left"></div>
+      <div class="env-triangle-right"></div>
+      <div class="letter-card" id="letterCard">Alooo Kamuu! 💗<br><span style="font-size:12px;">....</span></div>
+      <div class="env-body"></div>
+      <div class="env-flap" id="envFlap"></div>
+    </div>
+
+    <button class="open-btn" id="openBtn">Buka Surat 💗</button>
+  </div>
+</div>
+
+<!-- ============ SCREEN 2: CHAT / MESSAGE ============ -->
+<div class="screen" id="chatScreen">
+  <div class="tree-silhouette"></div>
+  <div class="avatar-bot" id="avatarBot" aria-hidden="true">
+    <div class="avatar-ring"></div>
+    <div class="avatar-svg">🐼</div>
+  </div>
+  <div class="bubble-box" id="bubbleBox"><span id="typedText"></span><span class="cursor" id="cursor">&nbsp;</span></div>
+</div>
+
+<script>
+  // ============ EDIT PESAN KAMU DI SINI ============
+  const message =
+`Alooo Kamuu! 😊💗
+
+Tetap semangat yaa! Aku tau kamu kuat, meskipun masalah yang datang nggak selalu ringan. Aku selalu ada di sini buat dengerin kamu, nemenin kamu, meskipun cuma dari jauh.
+
+Aku ngerti kalau kadang suasana bikin kamu capek, tapi jangan nyerah yaa! Aku percaya kamu bisa lewatin semuanya. Aku mungkin belum bisa bantu banyak, tapi aku bakal selalu ada buat kamu, kapan pun kamu butuh 🤗
+
+Every day, I'm so proud of you. Ngobrol sama kamu tuh selalu bikin aku seneng banget.
+
+Terakhir,
+Aku sayang banget sama kamu! 🎉`;
+  // ===================================================
+
+  const envelope = document.getElementById('envelope');
+  const openBtn = document.getElementById('openBtn');
+  const letterCard = document.getElementById('letterCard');
+  const envelopeScreen = document.getElementById('envelopeScreen');
+  const chatScreen = document.getElementById('chatScreen');
+  const typedText = document.getElementById('typedText');
+  const bubbleBox = document.getElementById('bubbleBox');
+  const cursor = document.getElementById('cursor');
+  const avatarBot = document.getElementById('avatarBot');
+
+  function spawnHearts(){
+    for(let i=0;i<8;i++){
+      const h = document.createElement('div');
+      h.className = 'heart';
+      h.textContent = '💗';
+      h.style.left = (30 + Math.random()*40) + '%';
+      h.style.animationDelay = (Math.random()*0.6) + 's';
+      envelopeScreen.appendChild(h);
+      setTimeout(()=>h.remove(), 2200);
+    }
+  }
+
+  openBtn.addEventListener('click', () => {
+    openBtn.classList.add('hide');
+    envelope.classList.add('open');
+    spawnHearts();
+
+    setTimeout(() => {
+      envelopeScreen.style.opacity = '0';
+      setTimeout(() => {
+        envelopeScreen.style.display = 'none';
+        chatScreen.classList.add('show');
+        startTyping();
+      }, 800);
+    }, 1600);
+  });
+
+  function startTyping(){
+    let i = 0;
+    const speed = 28; // ms per character
+    avatarBot.classList.add('typing'); // mulai goyang kanan-kiri
+    function typeChar(){
+      if(i < message.length){
+        typedText.textContent += message.charAt(i);
+        i++;
+        bubbleBox.scrollTop = bubbleBox.scrollHeight;
+        setTimeout(typeChar, speed);
+      } else {
+        cursor.style.display = 'none';
+        avatarBot.classList.remove('typing'); // berhenti, balik ke goyang halus idle
+      }
+    }
+    typeChar();
+  }
+</script>
+
+</body>
+</html>
